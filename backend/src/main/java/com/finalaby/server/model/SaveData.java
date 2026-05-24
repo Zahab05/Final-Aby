@@ -54,6 +54,10 @@ public class SaveData {
     private List<InventoryItem> inventory = new ArrayList<>();
     
     // Progression
+    @Column(columnDefinition = "integer default 1")
+    private int playerLevel;
+    @Column(columnDefinition = "integer default 0")
+    private int currentExp;
     private int levelPoints;
     private int skillPoints;
     
@@ -109,6 +113,10 @@ public class SaveData {
     public void setLevelPoints(int levelPoints) { this.levelPoints = levelPoints; }
     public int getSkillPoints() { return skillPoints; }
     public void setSkillPoints(int skillPoints) { this.skillPoints = skillPoints; }
+    public int getPlayerLevel() { return playerLevel; }
+    public void setPlayerLevel(int playerLevel) { this.playerLevel = playerLevel; }
+    public int getCurrentExp() { return currentExp; }
+    public void setCurrentExp(int currentExp) { this.currentExp = currentExp; }
     
     public float getPlayerX() { return playerX; }
     public void setPlayerX(float playerX) { this.playerX = playerX; }

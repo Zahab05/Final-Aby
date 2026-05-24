@@ -178,6 +178,8 @@ public class NetworkManager {
         json.append("\"luck\": ").append(pm.getLuck()).append(",");
 
         // Progression
+        json.append("\"playerLevel\": ").append(pm.getLevel()).append(",");
+        json.append("\"currentExp\": ").append(pm.getExp()).append(",");
         json.append("\"skillPoints\": ").append(pm.getSkillPoints()).append(",");
         json.append("\"levelPoints\": ").append(pm.getLevelPoints()).append(",");
 
@@ -215,6 +217,20 @@ public class NetworkManager {
         for (String weapon : pm.getWeaponsInventory()) {
             if (!first) json.append(",");
             json.append("{\"itemName\":\"").append(escapeJson(weapon)).append("\",\"quantity\":1,\"itemType\":\"WEAPON\"}");
+            first = false;
+        }
+
+        // Armor inventory
+        for (String armor : pm.getArmorInventory()) {
+            if (!first) json.append(",");
+            json.append("{\"itemName\":\"").append(escapeJson(armor)).append("\",\"quantity\":1,\"itemType\":\"ARMOR\"}");
+            first = false;
+        }
+
+        // Accessory inventory
+        for (String acc : pm.getAccessoryInventory()) {
+            if (!first) json.append(",");
+            json.append("{\"itemName\":\"").append(escapeJson(acc)).append("\",\"quantity\":1,\"itemType\":\"ACCESSORY\"}");
             first = false;
         }
 
@@ -300,6 +316,10 @@ public class NetworkManager {
                     pm.setLuck(root.getInt("luck"));
 
                     // Progression
+                    if (root.has("playerLevel")) pm.setLevel(root.getInt("playerLevel"));
+                    else pm.setLevel(1); // default if old save
+                    if (root.has("currentExp")) pm.setExp(root.getInt("currentExp"));
+                    else pm.setExp(0);
                     pm.setSkillPoints(root.getInt("skillPoints"));
                     pm.setLevelPoints(root.getInt("levelPoints"));
 
@@ -317,10 +337,14 @@ public class NetworkManager {
                     pm.setDatabaseQueryLevel(root.getInt("databaseQueryLevel"));
                     pm.setOverclockingLevel(root.getInt("overclockingLevel"));
                     pm.setStackOverflowLevel(root.getInt("stackOverflowLevel"));
+                    
+                    pm.refreshEquippedSkills();
 
                     // Inventory - full restore!
                     List<String> items = new ArrayList<>();
                     List<String> weapons = new ArrayList<>();
+                    List<String> armorList = new ArrayList<>();
+                    List<String> accList = new ArrayList<>();
                     List<String> questItems = new ArrayList<>();
 
                     JsonValue inventoryArray = root.get("inventory");
@@ -335,6 +359,12 @@ public class NetworkManager {
                                     case "WEAPON":
                                         weapons.add(itemName);
                                         break;
+                                    case "ARMOR":
+                                        armorList.add(itemName);
+                                        break;
+                                    case "ACCESSORY":
+                                        accList.add(itemName);
+                                        break;
                                     case "QUEST":
                                         questItems.add(itemName);
                                         break;
@@ -348,6 +378,8 @@ public class NetworkManager {
                     }
                     pm.setItemsInventory(items);
                     pm.setWeaponsInventory(weapons);
+                    pm.setArmorInventory(armorList);
+                    pm.setAccessoryInventory(accList);
                     pm.setQuestItemsInventory(questItems);
 
                     // Update session with map/position data

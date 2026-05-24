@@ -30,17 +30,15 @@ public class ShopState extends State {
     private int[] kantinPrices = {10000, 6000, 15000};
 
     // Catalog ITC Depok
-    private String[] itcItems = {"Laptop Gaming ROG", "Keyboard Mechanical", "Mouse Gaming RGB"};
+    private String[] itcItems = {"Laptop Gaming ROG", "Jaket Himpunan", "Keyboard Mechanical", "Mouse Gaming RGB"};
     private String[] itcLabels = {
         "Laptop Gaming ROG (Rp25.000) - [Weapon] STR+10, INT+10", 
-        "Keyboard Mechanical (Rp15.000) - [Weapon] AGI+5, LUK+5", 
-        "Mouse Gaming RGB (Rp8.000) - [Weapon] AGI+3"
+        "Jaket Himpunan (Rp15.000) - [Armor] STR+5", 
+        "Keyboard Mechanical (Rp15.000) - [Accessory] LUK+5", 
+        "Mouse Gaming RGB (Rp8.000) - [Accessory] AGI+3"
     };
-    private int[] itcPrices = {25000, 15000, 8000};
-    private int[] itcStr = {10, 0, 0};
-    private int[] itcInt = {10, 0, 0};
-    private int[] itcAgi = {0, 5, 3};
-    private int[] itcLuk = {0, 5, 0};
+    private int[] itcPrices = {25000, 15000, 15000, 8000};
+    private int[] itcTypes = {1, 2, 3, 3}; // 1: Weapon, 2: Armor, 3: Accessory
 
     public ShopState(GameStateManager gsm, int shopId) {
         super(gsm);
@@ -99,22 +97,30 @@ public class ShopState extends State {
                 feedbackMessage = "Uang jajan Anda kurang untuk membeli " + itemName + "!";
             }
         } else {
-            String weaponName = itcItems[selectedIndex];
+            String itemName = itcItems[selectedIndex];
             int price = itcPrices[selectedIndex];
+            int type = itcTypes[selectedIndex];
 
             if (pm.getUangJajan() >= price) {
-                int s = itcStr[selectedIndex];
-                int i = itcInt[selectedIndex];
-                int a = itcAgi[selectedIndex];
-                int l = itcLuk[selectedIndex];
-
-                if (pm.buyWeapon(weaponName, price, s, i, a, l)) {
-                    feedbackMessage = "Sukses melengkapi " + weaponName + "! (STR+" + s + ", INT+" + i + ").";
+                boolean success = false;
+                if (type == 1) {
+                    success = pm.buyWeapon(itemName, price);
+                    if (success) pm.equipWeapon(itemName);
+                } else if (type == 2) {
+                    success = pm.buyArmor(itemName, price);
+                    if (success) pm.equipArmor(itemName);
+                } else if (type == 3) {
+                    success = pm.buyAccessory(itemName, price);
+                    if (success) pm.equipAccessory(itemName);
+                }
+                
+                if (success) {
+                    feedbackMessage = "Sukses membeli " + itemName + "! Otomatis terpasang.";
                 } else {
-                    feedbackMessage = "Gagal memproses pembelian senjata!";
+                    feedbackMessage = "Gagal memproses pembelian perlengkapan!";
                 }
             } else {
-                feedbackMessage = "Uang jajan kurang untuk menebus laptop/alat komputer ini!";
+                feedbackMessage = "Uang jajan kurang untuk menebus barang ini!";
             }
         }
     }

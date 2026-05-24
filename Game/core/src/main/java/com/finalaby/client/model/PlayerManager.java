@@ -21,6 +21,10 @@ public class PlayerManager implements PlayerSubject {
     
     private int skillPoints = 0;
     private int levelPoints = 0;
+    
+    // Level & EXP System
+    private int level = 1;
+    private int exp = 0;
 
     // GPA system
     private double gpa = 4.0;
@@ -35,8 +39,13 @@ public class PlayerManager implements PlayerSubject {
 
     // Inventory system
     private List<String> weaponsInventory;
+    private List<String> armorInventory;
+    private List<String> accessoryInventory;
     private List<String> itemsInventory;
     private List<String> questItemsInventory;
+    
+    // Skill Set System
+    private List<String> equippedSkills;
 
     // Proper Skill Tree for Yusri (Teknik Komputer Mage)
     private int bugExploitLevel = 1;       // Tier 1 (Active, Default)
@@ -54,12 +63,17 @@ public class PlayerManager implements PlayerSubject {
         partyMembers.add("Yusri");
 
         weaponsInventory = new ArrayList<>(); // Kosong di awal
+        armorInventory = new ArrayList<>();
+        accessoryInventory = new ArrayList<>();
 
         itemsInventory = new ArrayList<>();
         itemsInventory.add("Kopi Kapal Api");
         itemsInventory.add("Mie Instan");
 
         questItemsInventory = new ArrayList<>(); // Kosong di awal
+        
+        equippedSkills = new ArrayList<>();
+        equippedSkills.add("Bug Exploit");
     }
 
     public static PlayerManager getInstance() {
@@ -228,19 +242,105 @@ public class PlayerManager implements PlayerSubject {
     }
 
     // Transaksi belanja senjata ITC Depok
-    public boolean buyWeapon(String weaponName, int cost, int strBonus, int intBonus, int agiBonus, int lukBonus) {
+    public boolean buyWeapon(String weaponName, int cost) {
         if (uangJajan >= cost) {
             uangJajan -= cost;
-            equippedWeapon = weaponName;
-            strength += strBonus;
-            intelligence += intBonus;
-            agility += agiBonus;
-            luck += lukBonus;
+            if (!weaponsInventory.contains(weaponName)) {
+                weaponsInventory.add(weaponName);
+            }
             notifyObservers();
             return true;
         }
         return false;
     }
+
+    // Equip senjata dari inventory
+    public void equipWeapon(String weaponName) {
+        if (weaponsInventory.contains(weaponName)) {
+            equippedWeapon = weaponName;
+            notifyObservers();
+        }
+    }
+    public void unequipWeapon() {
+        equippedWeapon = "None";
+        notifyObservers();
+    }
+
+    public boolean buyArmor(String armorName, int cost) {
+        if (uangJajan >= cost) {
+            uangJajan -= cost;
+            if (!armorInventory.contains(armorName)) armorInventory.add(armorName);
+            notifyObservers();
+            return true;
+        }
+        return false;
+    }
+    public void equipArmor(String armorName) {
+        if (armorInventory.contains(armorName)) {
+            equippedArmor = armorName;
+            notifyObservers();
+        }
+    }
+    public void unequipArmor() {
+        equippedArmor = "None";
+        notifyObservers();
+    }
+
+    public boolean buyAccessory(String accName, int cost) {
+        if (uangJajan >= cost) {
+            uangJajan -= cost;
+            if (!accessoryInventory.contains(accName)) accessoryInventory.add(accName);
+            notifyObservers();
+            return true;
+        }
+        return false;
+    }
+    public void equipAccessory(String accName) {
+        if (accessoryInventory.contains(accName)) {
+            equippedAccessory = accName;
+            notifyObservers();
+        }
+    }
+    public void unequipAccessory() {
+        equippedAccessory = "None";
+        notifyObservers();
+    }
+
+    // --- WEAPON BONUS CALCULATORS ---
+    public int getWeaponStrBonus(String weapon) {
+        if ("Laptop Gaming ROG".equals(weapon)) return 10;
+        return 0;
+    }
+    public int getWeaponIntBonus(String weapon) {
+        if ("Laptop Gaming ROG".equals(weapon)) return 10;
+        return 0;
+    }
+    public int getArmorStrBonus(String armor) {
+        if ("Jaket Himpunan".equals(armor)) return 5;
+        return 0;
+    }
+    public int getArmorIntBonus(String armor) {
+        if ("Tas Ransel Eiger".equals(armor)) return 3;
+        return 0;
+    }
+    public int getAccessoryAgiBonus(String acc) {
+        if ("Mouse Gaming RGB".equals(acc)) return 3;
+        return 0;
+    }
+    public int getAccessoryLukBonus(String acc) {
+        if ("Keyboard Mechanical".equals(acc)) return 5;
+        return 0;
+    }
+    public int getAccessoryIntBonus(String acc) {
+        if ("Kacamata Anti-Radiasi".equals(acc)) return 5;
+        return 0;
+    }
+
+    // Total stats for combat / UI
+    public int getTotalStrength() { return strength + getWeaponStrBonus(equippedWeapon) + getArmorStrBonus(equippedArmor); }
+    public int getTotalIntelligence() { return intelligence + getWeaponIntBonus(equippedWeapon) + getArmorIntBonus(equippedArmor) + getAccessoryIntBonus(equippedAccessory); }
+    public int getTotalAgility() { return agility + getAccessoryAgiBonus(equippedAccessory); }
+    public int getTotalLuck() { return luck + getAccessoryLukBonus(equippedAccessory); }
 
     public int getMentalHealth() { return mentalHealth; }
     public void setMentalHealth(int mentalHealth) { this.mentalHealth = mentalHealth; notifyObservers(); }
@@ -263,7 +363,37 @@ public class PlayerManager implements PlayerSubject {
     public void setLuck(int luck) { this.luck = luck; }
     
     public int getSkillPoints() { return skillPoints; }
-    public void setSkillPoints(int skillPoints) { this.skillPoints = skillPoints; }
+    public void setSkillPoints(int skillPoints) { this.skillPoints = skillPoints; notifyObservers(); }
+
+    public int getLevel() { return level; }
+    public void setLevel(int level) { this.level = level; notifyObservers(); }
+
+    public int getExp() { return exp; }
+    public void setExp(int exp) { this.exp = exp; notifyObservers(); }
+    
+    public int getExpForNextLevel() {
+        return 50 * (level * level + level);
+    }
+
+    public boolean gainExp(int amount) {
+        boolean leveledUp = false;
+        exp += amount;
+        while (exp >= getExpForNextLevel()) {
+            exp -= getExpForNextLevel();
+            level++;
+            levelPoints++;
+            skillPoints++;
+            maxMentalHealth += 10;
+            maxKafein += 10;
+            mentalHealth = maxMentalHealth;
+            kafein = maxKafein;
+            leveledUp = true;
+        }
+        notifyObservers();
+        return leveledUp;
+    }
+
+    // --- SKILL LEVEL SETTERS (for load system) ---
     public int getLevelPoints() { return levelPoints; }
     public void setLevelPoints(int levelPoints) { this.levelPoints = levelPoints; }
 
@@ -283,8 +413,23 @@ public class PlayerManager implements PlayerSubject {
     public void setEquippedAccessory(String equippedAccessory) { this.equippedAccessory = equippedAccessory; }
 
     public List<String> getWeaponsInventory() { return weaponsInventory; }
+    public List<String> getArmorInventory() { return armorInventory; }
+    public List<String> getAccessoryInventory() { return accessoryInventory; }
     public List<String> getItemsInventory() { return itemsInventory; }
     public List<String> getQuestItemsInventory() { return questItemsInventory; }
+    
+    public List<String> getEquippedSkills() { return equippedSkills; }
+    public void setEquippedSkills(List<String> equippedSkills) { this.equippedSkills = equippedSkills; }
+    
+    public void refreshEquippedSkills() {
+        if (equippedSkills == null) equippedSkills = new ArrayList<>();
+        if (equippedSkills.isEmpty()) {
+            equippedSkills.add("Bug Exploit"); // Default
+            if (promptEngLevel > 0 && equippedSkills.size() < 3) equippedSkills.add("Prompt Eng");
+            if (databaseQueryLevel > 0 && equippedSkills.size() < 3) equippedSkills.add("Database Query");
+            if (stackOverflowLevel > 0 && equippedSkills.size() < 3) equippedSkills.add("Stack Overflow");
+        }
+    }
 
     public int getBugExploitLevel() { return bugExploitLevel; }
     public void setBugExploitLevel(int level) { this.bugExploitLevel = level; }
@@ -310,12 +455,18 @@ public class PlayerManager implements PlayerSubject {
         intelligence = 10;
         agility = 10;
         luck = 10;
-        skillPoints = 0;
         levelPoints = 0;
+        skillPoints = 0;
+        level = 1;
+        exp = 0;
         gpa = 4.0;
         equippedWeapon = "Laptop Kentang";
         equippedArmor = "Kaos Oblong";
         equippedAccessory = "None";
+
+        equippedSkills.clear();
+        equippedSkills.add("Bug Exploit");
+
         bugExploitLevel = 1;
         promptEngLevel = 0;
         databaseQueryLevel = 0;
@@ -324,6 +475,10 @@ public class PlayerManager implements PlayerSubject {
         partyMembers.clear();
         partyMembers.add("Yusri");
         weaponsInventory.clear();
+        weaponsInventory.add("Laptop Kentang");
+        armorInventory.clear();
+        armorInventory.add("Kaos Oblong");
+        accessoryInventory.clear();
         itemsInventory.clear();
         itemsInventory.add("Kopi Kapal Api");
         itemsInventory.add("Mie Instan");
@@ -339,6 +494,14 @@ public class PlayerManager implements PlayerSubject {
     public void setWeaponsInventory(List<String> weapons) {
         this.weaponsInventory.clear();
         this.weaponsInventory.addAll(weapons);
+    }
+    public void setArmorInventory(List<String> armor) {
+        this.armorInventory.clear();
+        this.armorInventory.addAll(armor);
+    }
+    public void setAccessoryInventory(List<String> acc) {
+        this.accessoryInventory.clear();
+        this.accessoryInventory.addAll(acc);
     }
 
     public void setQuestItemsInventory(List<String> questItems) {
